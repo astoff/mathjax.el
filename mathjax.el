@@ -39,9 +39,9 @@
   "Time to let the MathJax process live without producing output.")
 
 (defvar mathjax--installation-directory
-  (if-let ((file (if (fboundp 'macroexp-file-name) ;Emacs≥28.
-                     (macroexp-file-name)
-                   load-file-name)))
+  (if-let* ((file (if (fboundp 'macroexp-file-name) ;Emacs≥28.
+                      (macroexp-file-name)
+                    load-file-name)))
       (file-name-directory file)
     default-directory)
   "Directory where the `mathjax' package is installed.")
@@ -156,7 +156,7 @@ FORMAT and OPTIONS are passed directly to `mathjax-render', which see."
                        (ov (make-overlay start end buffer t)))
                   (overlay-put ov 'category 'mathjax)
                   (overlay-put ov 'evaporate t)
-                  (when-let ((svg (alist-get 'svg data)))
+                  (when-let* ((svg (alist-get 'svg data)))
                     (let* ((h (and (string-match "height=\"\\([-.0-9]+\\)" svg)
                                    (string-to-number (match-string 1 svg))))
                            (va (and (string-match "vertical-align: \\([-.0-9]+\\)" svg)
@@ -164,7 +164,7 @@ FORMAT and OPTIONS are passed directly to `mathjax-render', which see."
                            (ascent (if (and h va) (round (* 100 (+ va h) (/ h))) 100))
                            (image (svg-image svg :ascent ascent)))
                       (overlay-put ov 'display image)))
-                  (when-let ((error (alist-get 'error data)))
+                  (when-let* ((error (alist-get 'error data)))
                     (overlay-put ov 'face 'error)
                     (overlay-put ov 'mathjax-error error))
                   (when after
@@ -266,7 +266,7 @@ useful in combination with shr, since MathJax overlays may hide a line
 break inserted when shr fills the paragraph."
   (save-excursion
     (goto-char (overlay-start ov))
-    (when-let ((p0 (when (re-search-forward "\n[[:space:]]*" (overlay-end ov) t)
+    (when-let* ((p0 (when (re-search-forward "\n[[:space:]]*" (overlay-end ov) t)
                      (match-beginning 0)))
                (p1 (point)))
       (goto-char (overlay-end ov))
