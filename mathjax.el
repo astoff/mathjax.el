@@ -62,27 +62,30 @@ image support) is the Node JavaScript interpreter."
     (setq mathjax--state nil))
   (with-memoization mathjax--state
     (let* ((default-directory mathjax--installation-directory)
-           (buffer (generate-new-buffer " *mathjax*"))
+           (stdout (generate-new-buffer " *mathjax-stdout*"))
+           (stderr (get-buffer-create " *mathjax-stderr*"))
            (sentinel
             (lambda (proc _)
               (cond
                ((process-live-p proc))
-               ((zerop (process-exit-status proc)) (kill-buffer buffer))
+               ((zerop (process-exit-status proc))
+                (kill-buffer stdout)
+                (with-current-buffer stderr (erase-buffer)))
                (t (lwarn 'devdocs :error
                          (format "\
 MathJax process exited with status %s.  See buffer %s for more information."
                                  (process-exit-status proc)
-                                 (buttonize (buffer-name buffer)
+                                 (buttonize (buffer-name stderr)
                                             #'pop-to-buffer
-                                            buffer)))))))
+                                            stderr)))))))
            (proc
             (make-process
              :name "mathjax"
-             :buffer buffer
+             :command '("node" "math2svg.js")
+             :buffer stdout
+             :stderr stderr
              :connection-type 'pipe
              :noquery t
-             :command
-             `("node" "math2svg.js")
              :sentinel sentinel))
            (timer (run-at-time mathjax--ttl nil
                                (lambda ()
