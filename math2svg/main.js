@@ -20,6 +20,7 @@
 // Cf. https://github.com/mathjax/MathJax-demos-node/blob/master/preload
 
 const config = JSON.parse(process.argv[2] || "{}")
+
 MathJax = {
   options: {
     compileError: (_, __, err) => { throw err },
@@ -63,7 +64,9 @@ MathJax.loader.preLoad(
 )
 
 MathJax.config.startup.ready()
-require("readline").createInterface(process.stdin).on("line", line => {
+
+// Given one line from stdin, make one line for stdout
+function processLine(line) {
   let result
   try {
     const { math, format, ...options } = JSON.parse(line)
@@ -75,7 +78,11 @@ require("readline").createInterface(process.stdin).on("line", line => {
   } catch (err) {
     result = { error: err.message }
   }
-  process.stdout.write(JSON.stringify(result))
+  return JSON.stringify(result)
+}
+
+require("readline").createInterface(process.stdin).on("line", line => {
+  process.stdout.write(processLine(line) + "\n")
 })
 
 // Local Variables:

@@ -95,11 +95,14 @@ See buffer %s for more information."
        :after (process-filter proc)
        (lambda (&rest _)
          (goto-char (point-min))
-         (while-let ((data (ignore-errors
-                             (json-parse-buffer :object-type 'alist)))
-                     (callback (pop (cdr mathjax--state))))
-           (funcall callback data))
-         (delete-region (point-min) (point))
+         (while (char-after (pos-eol))
+           (let ((callback (pop (cdr mathjax--state)))
+                 (data (json-parse-buffer :object-type 'alist)))
+             (forward-line)
+             (delete-region (point-min) (point))
+             (condition-case err
+                 (funcall callback data)
+               (t (lwarn 'mathjax :warning "Callback error: %S" err)))))
          (timer-set-time timer (time-add nil mathjax--ttl))))
       (list proc))))
 
