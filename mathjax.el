@@ -66,18 +66,18 @@ image support) is the Node JavaScript interpreter."
            (stderr (get-buffer-create " *mathjax-stderr*"))
            (sentinel
             (lambda (proc _)
-              (cond
-               ((process-live-p proc))
-               ((zerop (process-exit-status proc))
+              (unless (process-live-p proc)
                 (kill-buffer stdout)
-                (with-current-buffer stderr (erase-buffer)))
-               (t (lwarn 'devdocs :error
-                         (format "\
-MathJax process exited with status %s.  See buffer %s for more information."
-                                 (process-exit-status proc)
-                                 (buttonize (buffer-name stderr)
-                                            #'pop-to-buffer
-                                            stderr)))))))
+                (if (zerop (process-exit-status proc))
+                    (when (buffer-live-p stderr)
+                      (with-current-buffer stderr
+                        (erase-buffer)))
+                  (lwarn 'mathjax :error "\
+MathJax process exited with status %s.
+See buffer %s for more information."
+                         (process-exit-status proc)
+                         (buttonize (buffer-name stderr)
+                                    #'pop-to-buffer stderr))))))
            (proc
             (make-process
              :name "mathjax"
