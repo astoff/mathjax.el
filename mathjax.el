@@ -56,6 +56,13 @@ image support) is the Node JavaScript interpreter."
          (executable-find "node"))
        t))
 
+(defun mathjax--reset-ttl (proc)
+  "Reset the time-to-live timer of process PROC."
+  (let ((timer (process-get proc 'mathjax--ttl)))
+    (cancel-timer timer)
+    (timer-set-time timer (time-add nil mathjax--ttl))
+    (timer-activate timer)))
+
 (defun mathjax--get-state ()
   "Return a cons cell consisting of a MathJax process and a list of callbacks."
   (unless (process-live-p (car mathjax--state))
@@ -68,6 +75,7 @@ image support) is the Node JavaScript interpreter."
             (lambda (proc _)
               (unless (process-live-p proc)
                 (kill-buffer stdout)
+                (cancel-timer (process-get proc 'mathjax--ttl))
                 (if (zerop (process-exit-status proc))
                     (when (buffer-live-p stderr)
                       (with-current-buffer stderr
@@ -86,14 +94,16 @@ See buffer %s for more information."
              :stderr stderr
              :connection-type 'pipe
              :noquery t
-             :sentinel sentinel))
-           (timer (run-at-time mathjax--ttl nil
-                               (lambda ()
-                                 (setq mathjax--state nil)
-                                 (process-send-eof proc)))))
+             :sentinel sentinel)))
+      (setf (process-get proc 'mathjax--ttl)
+            (run-at-time mathjax--ttl nil
+                         (lambda ()
+                           (setq mathjax--state nil)
+                           (process-send-eof proc))))
       (add-function
        :after (process-filter proc)
        (lambda (&rest _)
+         (mathjax--reset-ttl proc)
          (goto-char (point-min))
          (while (char-after (pos-eol))
            (let ((callback (pop (cdr mathjax--state)))
@@ -102,8 +112,7 @@ See buffer %s for more information."
              (delete-region (point-min) (point))
              (condition-case err
                  (funcall callback data)
-               (t (lwarn 'mathjax :warning "Callback error: %S" err)))))
-         (timer-set-time timer (time-add nil mathjax--ttl))))
+               (t (lwarn 'mathjax :warning "Callback error: %S" err)))))))
       (list proc))))
 
 (cl-defun mathjax-render (callback math &key format options)
@@ -130,6 +139,7 @@ https://docs.mathjax.org/en/latest/web/typeset.html#conversion-options."
   (let* ((mathjax (mathjax--get-state))
          (proc (car mathjax))
          (arg `(:math ,math :format ,(symbol-name format) ,@options)))
+    (mathjax--reset-ttl proc)
     (process-send-string proc (json-serialize arg))
     (process-send-string proc "\n")
     (nconc mathjax (list callback))))
