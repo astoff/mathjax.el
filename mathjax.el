@@ -1,11 +1,11 @@
 ;;; mathjax.el --- Render formulas using MathJax     -*- lexical-binding: t; -*-
 
-;; Copyright (C) 2024  Free Software Foundation, Inc.
+;; Copyright (C) 2026  Free Software Foundation, Inc.
 
 ;; Author: Augusto Stoffel <arstoffel@gmail.com>
 ;; URL: https://github.com/astoff/mathjax.el
 ;; Package-Requires: ((emacs "27.1"))
-;; Version: 0.1
+;; Version: 0.2
 ;; Keywords: tex, text, tools
 
 ;; This program is free software; you can redistribute it and/or modify
@@ -25,6 +25,14 @@
 
 ;; This package provides an interface to MathJax, a mathematical
 ;; display engine.
+
+;;; News:
+
+;; Version 0.2
+;; - Bug fixes.
+;;
+;; Version 0.1
+;; - Initial release.
 
 ;;; Code:
 
